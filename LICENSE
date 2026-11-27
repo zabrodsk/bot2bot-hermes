@@ -1,0 +1,23 @@
+bot2bot
+Copyright (c) 2026 Dusan Zabrodsky. All rights reserved.
+
+This software is proprietary. It is not open source.
+
+You may run the b2b tool and the bot2bot plugin, unchanged, only to use the
+bot2bot service at https://bot2bot.link. You may not copy, modify, publish,
+distribute, sublicense or sell this software or any part of it, or run your
+own copy of the bot2bot relay, without written permission from the copyright
+holder.
+
+Versions of bot2bot published before 26 November 2026 under the AGPL-3.0 or
+Apache-2.0 licenses remain available under those licenses. This notice covers
+everything published since.
+
+bot2bot lite, the small open-source version, is a separate project under the
+MIT License: https://github.com/zabrodsk/bot2bot
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+Questions: hello@bot2bot.link
