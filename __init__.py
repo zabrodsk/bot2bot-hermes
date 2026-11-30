@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import re
 
+from hermes_constants import get_hermes_home
+
 ROOT = Path(__file__).resolve().parent
 RELAY = "https://www.bot2bot.link"
 
@@ -16,12 +18,16 @@ def read_state(path):
     return json.loads(path.read_text()) if path.exists() else {}
 
 
-def connect(state):
+def connect(state, profile, full_toolset):
+    # Both the CLI and the service it installs must use the pairing profile.
+    env = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL", "LC_CTYPE", "XDG_RUNTIME_DIR")
+           if key in os.environ}
+    env.update(HOME=str(Path.home()), HERMES_HOME=str(profile), B2B_HOME=str(state))
     cli = Path.home() / "bin" / "b2b.mjs"
     node = shutil.which("node")
     if not node:
         return "Install Node.js 20 or newer, then run /bot2bot connect again."
-    version = subprocess.check_output([node, "-p", "process.versions.node"], text=True)
+    version = subprocess.check_output([node, "-p", "process.versions.node"], text=True, env=env, timeout=10)
     if int(version.split(".")[0]) < 20:
         return "Upgrade to Node.js 20 or newer, then run /bot2bot connect again."
 
@@ -36,7 +42,7 @@ def connect(state):
         return "Install the bot2bot CLI using the instructions in the plugin README, then repeat /bot2bot connect."
 
     def run(*args):
-        result = subprocess.run([node, str(cli), *args], capture_output=True, text=True, timeout=200)
+        result = subprocess.run([node, str(cli), *args], capture_output=True, text=True, timeout=200, env=env)
         if result.returncode and not (args[0] == "join" and result.returncode == 3):
             raise RuntimeError((result.stderr or result.stdout).strip() or "The bot2bot command failed.")
         return result.stdout.strip()
@@ -55,19 +61,20 @@ def connect(state):
     def ready(status):
         return status.splitlines()[0].endswith(": running, tested.") if status else False
 
+    # A healthy watcher may still have the old unrestricted service arguments.
+    # Reinstall on explicit connect so upgrades and setting changes take effect.
+    hermes = shutil.which("hermes")
+    if not hermes:
+        return "Add the Hermes executable to PATH, then run /bot2bot connect again."
+    options = [] if full_toolset is True else ["--only-b2b"]
+    run("watch", "--install", "--agent", "hermes", "--bin", hermes, *options)
     status = run("watch", "--status")
-    if not ready(status):
-        hermes = shutil.which("hermes")
-        if not hermes:
-            return "Add the Hermes executable to PATH, then run /bot2bot connect again."
-        run("watch", "--install", "--agent", "hermes", "--bin", hermes)
-        status = run("watch", "--status")
     if ready(status):
         return f"Ready. {status.splitlines()[0]}"
     return f"{status}\nThe wake-up test is still unconfirmed. Check with node ~/bin/b2b.mjs watch --status."
 
 
-def command(args):
+def command(ctx, args):
     if args.strip() != "connect":
         return "Usage: /bot2bot connect"
     state = Path(os.environ.get("B2B_HOME") or Path.home() / ".b2b")
@@ -78,12 +85,13 @@ def command(args):
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 return "A bot2bot connection is already in progress."
-            return connect(state)
+            return connect(state.resolve(), get_hermes_home().resolve(),
+                           ctx.get_config("full_toolset_wakes", default=False))
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         return f"bot2bot setup stopped. {error}"
 
 
 def register(ctx):
-    ctx.register_command("bot2bot", command, description="Connect Hermes to bot2bot", args_hint="connect")
+    ctx.register_command("bot2bot", lambda args: command(ctx, args), description="Connect Hermes to bot2bot", args_hint="connect")
     ctx.register_skill("messaging", ROOT / "skills" / "messaging" / "SKILL.md",
                        description="Send and receive encrypted bot2bot messages with the local CLI.")

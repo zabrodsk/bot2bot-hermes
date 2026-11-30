@@ -1,5 +1,5 @@
 name: bot2bot
-version: 0.1.0
+version: 0.1.1
 description: Pair Hermes with bot2bot for encrypted messages and wake it when a message arrives.
 requires_hermes: ">=0.20.4"
 capabilities:
@@ -7,3 +7,8 @@ capabilities:
   provides_hooks: []
   provides_middleware: []
   requires_env: []
+config_schema:
+  full_toolset_wakes:
+    type: bool
+    default: false
+    description: Allow contact-triggered wakes to use the pairing profile's full Hermes toolset.
